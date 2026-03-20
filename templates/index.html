@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple ML API Docs</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #333; line-height: 1.6; }
+        h1 { border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .endpoint { background: #fbfbfb; border: 1px solid #e1e1e1; border-radius: 8px; padding: 20px; margin-bottom: 30px; }
+        .endpoint-header { display: flex; align-items: center; margin-bottom: 15px; }
+        .method { background: #007bff; color: white; padding: 5px 10px; border-radius: 4px; font-weight: bold; margin-right: 15px; font-size: 0.9em; }
+        .path { font-family: monospace; font-size: 1.2em; font-weight: bold; }
+        .description { margin-bottom: 15px; color: #555; }
+        textarea { width: 100%; height: 120px; font-family: monospace; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; resize: vertical; }
+        button { background-color: #28a745; color: white; border: none; padding: 10px 20px; font-size: 1em; cursor: pointer; border-radius: 4px; font-weight: bold; }
+        button:hover { background-color: #218838; }
+        pre { background-color: #272822; color: #f8f8f2; padding: 15px; border-radius: 5px; overflow-x: auto; margin-top: 15px; }
+        .inputs { margin-bottom: 15px; }
+        input { padding: 8px; border: 1px solid #ccc; border-radius: 4px; margin-right: 15px; }
+    </style>
+</head>
+<body>
+
+    <h1>Simple ML API Documentation</h1>
+    <p>Use the interface below to test the machine learning endpoints for Titanic survival prediction.</p>
+
+    <!-- Logistic Regression: Train -->
+    <div class="endpoint">
+        <div class="endpoint-header">
+            <span class="method">POST</span>
+            <span class="path">/train</span>
+        </div>
+        <div class="description">Trains the Logistic Regression model using the default dataset.</div>
+        <button onclick="callApi('/train', null, 'out-train-lr')">Run Training</button>
+        <pre id="out-train-lr">Response will appear here...</pre>
+    </div>
+
+    <!-- Logistic Regression: Predict -->
+    <div class="endpoint">
+        <div class="endpoint-header">
+            <span class="method">POST</span>
+            <span class="path">/predict</span>
+        </div>
+        <div class="description">Predicts survival using the Logistic Regression model. Requires a JSON array or object.</div>
+        <textarea id="body-predict-lr">[
+  { "Age": 85, "Sex": "male", "Embarked": "S" },
+  { "Age": 24, "Sex": "female", "Embarked": "C" }
+]</textarea><br><br>
+        <button onclick="callApi('/predict', 'body-predict-lr', 'out-predict-lr')">Test Prediction</button>
+        <pre id="out-predict-lr">Response will appear here...</pre>
+    </div>
+
+    <!-- Neural Network: Train -->
+    <div class="endpoint">
+        <div class="endpoint-header">
+            <span class="method">POST</span>
+            <span class="path">/train/nn</span>
+        </div>
+        <div class="description">Trains the Keras Neural Network model. You can specify epochs and batch_size (optional).</div>
+        <div class="inputs">
+            <label>Epochs: <input type="number" id="nn-epochs" value="10"></label>
+            <label>Batch Size: <input type="number" id="nn-batch" value="32"></label>
+        </div>
+        <button onclick="trainNN()">Run NN Training</button>
+        <pre id="out-train-nn">Response will appear here...</pre>
+    </div>
+
+    <!-- Neural Network: Predict -->
+    <div class="endpoint">
+        <div class="endpoint-header">
+            <span class="method">POST</span>
+            <span class="path">/predict/nn</span>
+        </div>
+        <div class="description">Predicts survival using the Neural Network model. Requires a JSON array or object.</div>
+        <textarea id="body-predict-nn">[
+  { "Age": 85, "Sex": "male", "Embarked": "S" },
+  { "Age": 24, "Sex": "female", "Embarked": "C" }
+]</textarea><br><br>
+        <button onclick="callApi('/predict/nn', 'body-predict-nn', 'out-predict-nn')">Test NN Prediction</button>
+        <pre id="out-predict-nn">Response will appear here...</pre>
+    </div>
+
+    <script>
+        async function callApi(endpoint, bodyElementId, outputId, _bodyData=null) {
+            const outputEl = document.getElementById(outputId);
+            outputEl.innerText = "Loading...";
+            
+            let bodyData = _bodyData;
+            if (bodyElementId) {
+                try {
+                    bodyData = JSON.parse(document.getElementById(bodyElementId).value);
+                } catch (e) {
+                    outputEl.innerText = "Invalid JSON input.\n" + e.message;
+                    return;
+                }
+            }
+
+            try {
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: bodyData ? JSON.stringify(bodyData) : undefined
+                });
+                
+                const data = await response.json();
+                outputEl.innerText = JSON.stringify(data, null, 2);
+            } catch (err) {
+                outputEl.innerText = "Error calling API: " + err.message;
+            }
+        }
+
+        function trainNN() {
+            const epochs = parseInt(document.getElementById('nn-epochs').value) || 10;
+            const batchSize = parseInt(document.getElementById('nn-batch').value) || 32;
+            callApi('/train/nn', null, 'out-train-nn', { "epochs": epochs, "batch_size": batchSize });
+        }
+    </script>
+</body>
+</html>
